@@ -12,7 +12,7 @@ import {
   listPengampun, createPengampun, updatePengampun, deletePengampun,
   type Dosen, type MataKuliah, type Ruang, type PengampunMK,
 } from "@/lib/api"
-import { Plus, Trash2, Edit2, Save, X } from "lucide-react"
+import { Plus, Trash2, Pen, Save, X } from "lucide-react"
 
 type Tab = "dosen" | "mk" | "ruang" | "pengampun"
 

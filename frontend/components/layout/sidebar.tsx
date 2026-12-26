@@ -9,8 +9,8 @@ import {
   FileText,
   Users,
   Settings,
-  BarChart3,
-  Logout,
+  ChartColumn,
+  LogOut,
   User,
   RefreshCw,
 } from "lucide-react"
@@ -19,7 +19,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/master-data", label: "Master Data", icon: FileText },
   { href: "/ag-config", label: "Konfigurasi AG", icon: Settings },
-  { href: "/generate", label: "Generate Jadwal", icon: BarChart3 },
+  { href: "/generate", label: "Generate Jadwal", icon: ChartColumn },
   { href: "/timetable", label: "Timetable", icon: RefreshCw },
   { href: "/export", label: "Ekspor", icon: DownloadIcon },
 ]
@@ -90,7 +90,7 @@ export function Sidebar({ user }: SidebarProps) {
           href="/auth/logout"
           className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
         >
-          <Logout className="w-5 h-5" />
+          <LogOut className="w-5 h-5" />
           Keluar
         </Link>
         <div className="mt-2 text-xs text-muted-foreground px-3">

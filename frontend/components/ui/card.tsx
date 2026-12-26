@@ -51,3 +51,10 @@ export function CardFooter({ className, ...props }: CardFooterProps) {
     <div className={cn("flex items-center pt-6", className)} {...props} />
   )
 }
+
+export function CardDescription({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <p className={`text-sm text-muted-foreground ${className}`} {...props} />
+}

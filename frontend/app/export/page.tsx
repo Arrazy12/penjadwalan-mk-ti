@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { exportExcel, exportPdf } from "@/lib/api"
-import { FileText, FilePdf } from "lucide-react"
+import { FileDown as FilePdf, FileText } from "lucide-react"
 
 export default function ExportPage() {
   const [semester, setSemester] = useState("")

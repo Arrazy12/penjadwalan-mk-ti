@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { generateJadwal, getJobStatus, getJobResult } from "@/lib/api"
 import { Play, RefreshCw, ChartColumn } from "lucide-react"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
@@ -17,7 +18,7 @@ export default function GeneratePage() {
   const [semester, setSemester] = useState("")
   const [tahunAjaran, setTahunAjaran] = useState("2026/2027")
 
-  const intervalRef = useState<NodeJS.Timeout | null>(null)
+  const intervalRef = useRef<NodeJS.Timeout | null>(null)
 
   const start = async () => {
     setPenalty(0)
@@ -50,12 +51,12 @@ export default function GeneratePage() {
         }
       } catch { /* ignore polling errors */ }
     }, 1500)
-    intervalRef[1](iv)
+    intervalRef.current = iv
   }
 
   useEffect(() => {
     return () => {
-      if (intervalRef[1]) clearInterval(intervalRef[1])
+      if (intervalRef.current) clearInterval(intervalRef.current)
     }
   }, [])
 

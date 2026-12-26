@@ -81,9 +81,10 @@ def parse_daftar_mk(content: bytes) -> Dict[str, Any]:
             "is_praktikum": is_praktikum,
             "kelas": [],
         }
-        for kc in kelas_cells:
+        for idx, kc in enumerate(kelas_cells):
+            letter = "ABC"[idx] if idx < 3 else "A"
             for nama_dosen in _dosen_names(kc):
-                mk["kelas"].append({"nama_dosen": nama_dosen})
+                mk["kelas"].append({"nama_dosen": nama_dosen, "kelas": letter})
 
         mata_kuliah.append(mk)
         preview.append({

@@ -1,0 +1,60 @@
+name: CI - Python 3.12
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Test (Python 3.12)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile all Python sources
+        run: |
+          python -m compileall -q backend/app backend/tests backend/scripts alembic
+
+      - name: Run unit tests
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./ci_dummy.db
+          SECRET_KEY: ci-secret-key
+        run: |
+          pytest tests/ -v
+
+      - name: Verify GA engine + parsers (smoke)
+        working-directory: backend
+        env:
+          SECRET_KEY: ci-secret-key
+        run: |
+          python -c "
+          import sys; sys.path.insert(0, '..')
+          from app.services.ga_engine import run_ga
+          from app.parser.daftar_mk import parse_daftar_mk
+          from app.parser.tabel_bantu import parse_tabel_bantu
+          res = run_ga(
+              [{'id':1,'id_mk':1,'id_dosen':1,'kelas':'A','sks':2,'is_praktikum':False,'semester':'II'}],
+              [{'id':10,'nama_ruang':'R1','kapasitas':40,'jenis_ruang':'Teori'}],
+              {'pop_size':20,'pc':0.8,'pm':0.05,'max_gen':100,'target_fitness':1.0},
+          )
+          assert res['hard_violations'] == 0, 'GA produced hard violations'
+          print('GA smoke OK, fitness=', res['best_fitness'])
+          "

@@ -10,6 +10,7 @@ import {
   listMK, createMK, updateMK, deleteMK,
   listRuang, createRuang, updateRuang, deleteRuang,
   listPengampun, createPengampun, updatePengampun, deletePengampun,
+  importCSV,
   type Dosen, type MataKuliah, type Ruang, type PengampunMK,
 } from "@/lib/api"
 import { Plus, Trash2, Pen, Save, X } from "lucide-react"
@@ -63,6 +64,8 @@ export default function MasterDataPage() {
         </div>
       </div>
 
+      <ImportSection />
+
       {tab === "dosen" && <DosenSection />}
       {tab === "mk" && <MKSection />}
       {tab === "ruang" && <RuangSection />}
@@ -113,7 +116,7 @@ function DosenSection() {
                 <TableCell>{d.jabatan_fungsional || "-"}</TableCell>
                 <TableCell>{d.total_sks}</TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" onClick={() => deleteDosen(d.id)}>
+                  <Button size="sm" variant="outline" onClick={() => deleteDosen(d.id).then(() => listDosen()).then((res) => setDosens(res.data)).catch(() => alert("Gagal menghapus: data masih dipakai"))}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </TableCell>
@@ -174,7 +177,7 @@ function MKSection() {
                 <TableCell>{m.semester}</TableCell>
                 <TableCell>{m.is_praktikum ? "Ya" : "Tidak"}</TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" onClick={() => deleteMK(m.id)}>
+                  <Button size="sm" variant="outline" onClick={() => deleteMK(m.id).then(() => listMK()).then((res) => setMks(res.data)).catch(() => alert("Gagal menghapus: data masih dipakai"))}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </TableCell>
@@ -227,7 +230,7 @@ function RuangSection() {
                 <TableCell>{r.kapasitas}</TableCell>
                 <TableCell>{r.jenis_ruang}</TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" onClick={() => deleteRuang(r.id)}>
+                  <Button size="sm" variant="outline" onClick={() => deleteRuang(r.id).then(() => listRuang()).then((res) => setRuangs(res.data)).catch(() => alert("Gagal menghapus: data masih dipakai"))}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </TableCell>
@@ -280,7 +283,7 @@ function PengampunSection() {
                 <TableCell>{p.id_mk}</TableCell>
                 <TableCell>{p.kelas}</TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" onClick={() => deletePengampun(p.id)}>
+                  <Button size="sm" variant="outline" onClick={() => deletePengampun(p.id).then(() => listPengampun()).then((res) => setPengampuns(res.data)).catch(() => alert("Gagal menghapus: data masih dipakai"))}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </TableCell>
@@ -288,6 +291,55 @@ function PengampunSection() {
             ))}
           </TableBody>
         </Table>
+      </CardContent>
+    </Card>
+  )
+}
+
+function ImportSection() {
+  const [files, setFiles] = useState<{ daftar_mk?: File; tabel_bantu?: File; jadwal?: File }>({})
+  const [loading, setLoading] = useState(false)
+  const [msg, setMsg] = useState("")
+
+  const fields = [
+    { key: "tabel_bantu", label: "Tabel Bantu.csv" },
+    { key: "daftar_mk", label: "Daftar MK.csv" },
+    { key: "jadwal", label: "Jadwal MK.csv" },
+  ] as const
+
+  const upload = async () => {
+    setLoading(true)
+    setMsg("")
+    try {
+      const { data } = await importCSV(files)
+      const warnings: string[] = data.errors ?? []
+      alert(["Impor selesai.", ...warnings].join("\n"))
+      window.location.reload()
+    } catch (e: any) {
+      setMsg(typeof e.response?.data?.detail === "string" ? e.response.data.detail : "Impor gagal. Cek Vercel Logs.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle>Impor CSV</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {fields.map((f) => (
+            <label key={f.key} className="text-sm space-y-1">
+              <span className="font-medium">{f.label}</span>
+              <input type="file" accept=".csv" className="block w-full" onChange={(e) => setFiles({ ...files, [f.key]: e.target.files?.[0] })} />
+            </label>
+          ))}
+        </div>
+        <Button onClick={upload} disabled={loading || Object.values(files).every((v) => !v)}>
+          {loading ? "Mengimpor..." : "Impor"}
+        </Button>
+        {msg && <p className="text-sm text-destructive">{msg}</p>}
       </CardContent>
     </Card>
   )

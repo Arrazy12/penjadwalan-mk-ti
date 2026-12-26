@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,12 +15,15 @@ export default function OverridePage() {
   const [ruangs, setRuangs] = useState<any[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [msg, setMsg] = useState("")
+  const [form, setForm] = useState({ id_ruang: "", hari: "", sesi: "" })
 
   const load = async () => {
     const [j, r] = await Promise.all([listJadwal(), listRuang()])
     setJadwal(j.data)
     setRuangs(r.data)
   }
+
+  useEffect(() => { load().catch(() => setMsg("Gagal memuat data")) }, [])
 
   const apply = async (id: number, id_ruang: number, hari: string, sesi: string) => {
     try {
@@ -63,24 +66,49 @@ export default function OverridePage() {
             <Card>
               <CardHeader><CardTitle>Posisi Baru</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">Geser kartu ke ruang/hari/sesi baru.</p>
                 <div className="space-y-3">
                   <div className="space-y-1">
                     <Label>Ruang</Label>
-                    <Input placeholder="Pilih ruang" />
+                    <select
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={form.id_ruang}
+                      onChange={(e) => setForm({ ...form, id_ruang: e.target.value })}
+                    >
+                      <option value="">Pilih ruang</option>
+                      {ruangs.map((r) => <option key={r.id} value={r.id}>{r.nama_ruang}</option>)}
+                    </select>
                   </div>
                   <div className="space-y-1">
                     <Label>Hari</Label>
-                    <Input placeholder="Contoh: SELASA" />
+                    <select
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={form.hari}
+                      onChange={(e) => setForm({ ...form, hari: e.target.value })}
+                    >
+                      <option value="">Pilih hari</option>
+                      {["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT"].map((h) => <option key={h} value={h}>{h}</option>)}
+                    </select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Sesi Mulai</Label>
-                    <Input placeholder="Contoh: III" />
+                    <Label>Sesi mulai</Label>
+                    <select
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={form.sesi}
+                      onChange={(e) => setForm({ ...form, sesi: e.target.value })}
+                    >
+                      <option value="">Pilih sesi mulai</option>
+                      {["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((x) => <option key={x} value={x}>{x}</option>)}
+                    </select>
                   </div>
                 </div>
                 <div className="pt-4 flex gap-2">
                   <Button onClick={() => setSelected(null)} variant="outline">Batal</Button>
-                  <Button disabled>Simpan Perubahan</Button>
+                  <Button
+                    disabled={!form.id_ruang || !form.hari || !form.sesi}
+                    onClick={() => apply(selected, Number(form.id_ruang), form.hari, form.sesi)}
+                  >
+                    Simpan Perubahan
+                  </Button>
                 </div>
                 {msg && <p className={`text-sm ${msg.includes("berhasil") ? "text-green-600" : "text-destructive"}`}>{msg}</p>}
               </CardContent>

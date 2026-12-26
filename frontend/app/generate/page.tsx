@@ -28,25 +28,34 @@ export default function GeneratePage() {
     try {
       const { data } = await generateJadwal({ semester: semester || undefined, tahun_ajar: tahunAjaran })
       setJobId(data.job_id)
-      poll()
+      if (data.result) {
+        // Direct mode (Vercel): the response already contains the result.
+        setResult(data.result)
+        setHistory(data.result.history ?? [])
+        setStatus({ status: "SUCCESS", progress: 100, message: data.message })
+        setRunning(false)
+      } else {
+        poll(data.job_id)
+      }
     } catch (e: any) {
       setRunning(false)
       alert(e.response?.data?.detail || "Gagal memulai generate")
     }
   }
 
-  const poll = () => {
+  const poll = (id: string) => {
     const iv = setInterval(async () => {
       try {
-        const { data } = await getJobStatus(jobId!)
+        const { data } = await getJobStatus(id)
         setStatus(data)
         if (data.fitness != null) setPenalty(data.fitness)
         if (data.status === "SUCCESS" || data.status === "FAILURE") {
           clearInterval(iv)
           setRunning(false)
           if (data.status === "SUCCESS") {
-            const r = await getJobResult(jobId!)
+            const r = await getJobResult(id)
             setResult(r.data)
+            setHistory(r.data.history ?? [])
           }
         }
       } catch { /* ignore polling errors */ }
@@ -59,8 +68,6 @@ export default function GeneratePage() {
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
   }, [])
-
-  const latest = history[history.length - 1]
 
   return (
     <div className="container mx-auto py-6 max-w-4xl">
@@ -93,7 +100,7 @@ export default function GeneratePage() {
                 </div>
               </div>
               <div className="w-full bg-secondary rounded-full h-2.5 overflow-hidden">
-                <div className={`h-full bg-primary transition-all duration-500 w-[${status.progress}%]`}></div>
+                <div className="h-full bg-primary transition-all duration-500" style={{ width: `${status.progress}%` }}></div>
               </div>
               <p className="text-sm text-muted-foreground">{status.message || "Siap"} ({status.progress}%)</p>
               {running && (

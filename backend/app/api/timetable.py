@@ -60,7 +60,6 @@ def jadwal_matrix(
     hari_list = ["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT"]
     matrix = {h: {} for h in hari_list}
     for j in rows:
-        _to_out(j, db)
         peng = db.query(PengampunMK).filter(PengampunMK.id == j.id_pengampu).first()
         dosen = db.query(Dosen).filter(Dosen.id == peng.id_dosen).first() if peng else None
         mk = db.query(MataKuliah).filter(MataKuliah.id == j.id_mk).first()
@@ -75,7 +74,7 @@ def jadwal_matrix(
             "sesi": j.sesi_mulai,
             "durasi": j.durasi_sesi,
         }
-        matrix.setdefault(j.hari, {})[j.sesi_mulai] = entry
+        matrix.setdefault(j.hari, {}).setdefault(j.sesi_mulai, []).append(entry)
     return {"hari": hari_list, "matrix": matrix}
 
 
@@ -91,19 +90,29 @@ def override_jadwal(
     j = db.query(JadwalHasil).filter(JadwalHasil.id == jadwal_id).first()
     if not j:
         raise HTTPException(status_code=404, detail="Jadwal tidak ditemukan")
-    # Hard constraint check: ruang bentrok
-    conflict = (
-        db.query(JadwalHasil)
-        .filter(
-            JadwalHasil.id != jadwal_id,
-            JadwalHasil.id_ruang == id_ruang,
-            JadwalHasil.hari == hari,
-            JadwalHasil.sesi_mulai == sesi_mulai,
-        )
-        .first()
-    )
-    if conflict:
-        raise HTTPException(status_code=409, detail="Ruang sudah digunakan pada sesi tersebut")
+    order = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+    hari, sesi_mulai = hari.strip().upper(), sesi_mulai.strip().upper()
+    if hari not in ["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT"] or sesi_mulai not in order:
+        raise HTTPException(status_code=400, detail="Hari atau sesi tidak valid")
+    if not db.query(Ruang).filter(Ruang.id == id_ruang).first():
+        raise HTTPException(status_code=404, detail="Ruang tidak ditemukan")
+    start = order.index(sesi_mulai)
+    end = start + j.durasi_sesi
+    if end > len(order):
+        raise HTTPException(status_code=400, detail="Durasi melewati sesi terakhir")
+
+    # Hard constraints: overlapping sessions for the same room or the same dosen
+    dosen_id = j.pengampu.id_dosen
+    others = db.query(JadwalHasil).filter(JadwalHasil.id != jadwal_id, JadwalHasil.hari == hari).all()
+    for o in others:
+        o_start = order.index(o.sesi_mulai)
+        if not (start < o_start + o.durasi_sesi and o_start < end):
+            continue
+        if o.id_ruang == id_ruang:
+            raise HTTPException(status_code=409, detail="Ruang sudah digunakan pada sesi tersebut")
+        if o.pengampu.id_dosen == dosen_id:
+            raise HTTPException(status_code=409, detail="Dosen sudah mengajar pada sesi tersebut")
+
     j.id_ruang = id_ruang
     j.hari = hari
     j.sesi_mulai = sesi_mulai

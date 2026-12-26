@@ -107,7 +107,7 @@ export interface JadwalHistory {
 }
 
 export async function login(username: string, password: string) {
-  const form = new FormData()
+  const form = new URLSearchParams()
   form.append("username", username)
   form.append("password", password)
   const { data } = await api.post<{ access_token: string }>("/auth/login", form, {
@@ -153,17 +153,17 @@ export function listJadwal(params?: { semester?: string; ruang?: string; dosen?:
   return api.get<JadwalHasil[]>("/jadwal", { params })
 }
 export function jadwalMatrix(semester?: string) {
-  return api.get<{ hari: string[]; matrix: Record<string, Record<string, any>> }>("/jadwal/matrix", { params: { semester } })
+  return api.get<{ hari: string[]; matrix: Record<string, Record<string, any[]>> }>("/jadwal/matrix", { params: { semester } })
 }
 export function overrideJadwal(jadwalId: number, id_ruang: number, hari: string, sesi_mulai: string) {
-  return api.post("/jadwal/override", { jadwal_id: jadwalId, id_ruang, hari, sesi_mulai })
+  return api.post("/jadwal/override", null, { params: { jadwal_id: jadwalId, id_ruang, hari, sesi_mulai } })
 }
 
 // AG
 export function getAGConfig() { return api.get<AGConfig>("/ag/config") }
 export function setAGConfig(c: AGConfig) { return api.post<AGConfig>("/ag/config", c) }
 export function generateJadwal(body: { semester?: string; tahun_ajar?: string; pop_size?: number; pc?: number; pm?: number; max_gen?: number }) {
-  return api.post<{ job_id: string; status: string; message: string }>("/ag/generate", body)
+  return api.post<{ job_id: string; status: string; message: string; result?: any }>("/ag/generate", body)
 }
 export function getJobStatus(jobId: string) { return api.get<JobStatus>(`/ag/status/${jobId}`) }
 export function getJobResult(jobId: string) { return api.get(`/ag/result/${jobId}`) }

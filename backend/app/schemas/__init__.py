@@ -226,9 +226,9 @@ class JadwalHistoryOut(BaseModel):
 
 # ---- Import / Generate ----
 class ImportPreview(BaseModel):
-    file: str
-    rows: int
-    preview: List[dict]
+    daftar_mk: Optional[dict] = None
+    tabel_bantu: Optional[dict] = None
+    jadwal: Optional[dict] = None
     errors: List[str] = []
 
 
@@ -245,6 +245,7 @@ class GenerateResponse(BaseModel):
     job_id: str
     status: str
     message: str
+    result: Optional[dict] = None
 
 
 class JobStatus(BaseModel):

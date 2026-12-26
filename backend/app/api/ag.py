@@ -7,7 +7,8 @@ from app.schemas import (
     AGConfigOut, AGConfigCreate, GenerateRequest, GenerateResponse, JobStatus
 )
 from app.api.auth import get_current_user, require_admin
-from app.workers.tasks import generate_jadwal_task
+from app.workers.tasks import generate_jadwal_task, run_generation
+import os
 import uuid
 
 router = APIRouter()
@@ -40,7 +41,18 @@ def generate(
     _: User = Depends(require_admin),
 ):
     job_id = str(uuid.uuid4())
-    task = generate_jadwal_task.apply_async(
+
+    # Vercel has no Celery worker: run inside the request, within a time budget.
+    if os.getenv("VERCEL"):
+        try:
+            result = run_generation(db, req.semester, req.tahun_ajar, req.pop_size,
+                                    req.pc, req.pm, req.max_gen, time_limit=15)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return GenerateResponse(job_id=job_id, status="SUCCESS",
+                                message="Jadwal selesai dibuat", result=result)
+
+    generate_jadwal_task.apply_async(
         args=[job_id, req.semester, req.tahun_ajar, req.pop_size, req.pc, req.pm, req.max_gen],
         task_id=job_id,
     )
@@ -51,13 +63,13 @@ def generate(
 def status_job(job_id: str, _: User = Depends(get_current_user)):
     from app.workers.celery_app import celery_app
     res = celery_app.AsyncResult(job_id)
-    info = res.info or {}
+    info = res.info if isinstance(res.info, dict) else {}
     return JobStatus(
         job_id=job_id,
         status=res.state,
         progress=info.get("progress", 0),
         fitness=info.get("fitness"),
-        message=info.get("message"),
+        message=info.get("message") or (str(res.info) if res.state == "FAILURE" else None),
     )
 
 

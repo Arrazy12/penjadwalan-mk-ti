@@ -26,12 +26,14 @@ def import_csv_files(files: Dict[str, bytes], db: Session):
         parsed = tabel_bantu.parse_tabel_bantu(files["tabel_bantu"])
         result["tabel_bantu"] = {"preview": parsed["preview"], "errors": parsed["errors"]}
         _import_dosen(db, parsed["dosen"])
+        db.flush()  # SessionLocal uses autoflush=False
         result["errors"].extend(parsed["errors"])
 
     if "daftar_mk" in files:
         parsed = daftar_mk.parse_daftar_mk(files["daftar_mk"])
         result["daftar_mk"] = {"preview": parsed["preview"], "errors": parsed["errors"]}
         _import_mata_kuliah(db, parsed["mata_kuliah"])
+        db.flush()
         # Reconcile pengampun links regardless of import order / partial re-imports.
         _link_pengampun_for_mks(db, parsed["mata_kuliah"])
         result["errors"].extend(parsed["errors"])
@@ -100,6 +102,7 @@ def _link_pengampun_for_mks(db: Session, parsed_mks: List[Dict[str, Any]]):
             if dup is not None:
                 continue
             db.add(PengampunMK(id_dosen=dosen.id, id_mk=mk.id, kelas=letter))
+            db.flush()
 
 
 def _import_dosen(db: Session, dosens: List[Dict[str, Any]]):

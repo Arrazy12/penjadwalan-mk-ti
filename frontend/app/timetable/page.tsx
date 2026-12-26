@@ -70,14 +70,14 @@ export default function TimetablePage() {
                   <tr key={hari} className="border-b">
                     <td className="p-3 border-r font-medium bg-secondary">{hari}</td>
                     {["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((sesi) => (
-                      <td key={sesi} className="p-1 border-r border-b h-24 text-center relative">
-                        {matrix && matrix.matrix[hari] && matrix.matrix[hari][sesi] ? (
-                          <div className="bg-primary/10 border border-primary/30 rounded p-1 text-xs cursor-pointer hover:bg-primary/20 transition" title={`${matrix.matrix[hari][sesi].mk} (${matrix.matrix[hari][sesi].dosen})`}>
-                            <div className="font-semibold truncate">{matrix.matrix[hari][sesi].mk_kode}</div>
-                            <div className="text-[10px] text-muted-foreground truncate">{matrix.matrix[hari][sesi].dosen}</div>
-                            <div className="text-[10px] text-primary">{matrix.matrix[hari][sesi].ruang}</div>
+                      <td key={sesi} className="p-1 border-r border-b h-24 align-top text-center">
+                        {(matrix?.matrix[hari]?.[sesi] ?? []).map((e: any) => (
+                          <div key={e.id} className="mb-1 bg-primary/10 border border-primary/30 rounded p-1 text-xs" title={`${e.mk} (${e.dosen})`}>
+                            <div className="font-semibold truncate">{e.mk_kode}</div>
+                            <div className="text-[10px] text-muted-foreground truncate">{e.dosen}</div>
+                            <div className="text-[10px] text-primary">{e.ruang}</div>
                           </div>
-                        ) : null}
+                        ))}
                       </td>
                     ))}
                   </tr>

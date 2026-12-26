@@ -46,6 +46,7 @@ def parse_daftar_mk(content: bytes) -> Dict[str, Any]:
     errors = []
     current_semester = None
     preview = []
+    used_codes = set()
 
     for idx, row in enumerate(data_rows, start=2):
         cells = [_clean(c) for c in row]
@@ -71,6 +72,12 @@ def parse_daftar_mk(content: bytes) -> Dict[str, Any]:
 
         # Derive kode MK from name (first letters uppercased, no spaces)
         kode_mk = re.sub(r"[^A-Za-z0-9]", "", nama_mk).upper()[:8] or "MK"
+        # Different names can share the same 8-character prefix; keep codes unique.
+        base, n = kode_mk, 2
+        while kode_mk in used_codes:
+            kode_mk = f"{base}{n}"
+            n += 1
+        used_codes.add(kode_mk)
 
         mk = {
             "kode_mk": kode_mk,

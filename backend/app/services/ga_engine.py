@@ -196,7 +196,7 @@ class GAEngine:
     # ---------------- Crossover ----------------
     def _crossover(self, p1: Schedule, p2: Schedule) -> Tuple[Schedule, Schedule]:
         n = len(p1.genes)
-        if n < 2:
+        if n < 3:
             return p1.clone(), p2.clone()
         pts = sorted(random.sample(range(1, n), 2))
         c1 = Schedule([])
@@ -253,7 +253,7 @@ class GAEngine:
         return schedule
 
     # ---------------- Run ----------------
-    def run(self, progress_cb=None) -> Dict[str, Any]:
+    def run(self, progress_cb=None, time_limit: Optional[float] = None) -> Dict[str, Any]:
         population = [self._random_schedule() for _ in range(self.pop_size)]
         best = None
         best_fitness = -1.0
@@ -275,6 +275,8 @@ class GAEngine:
                 progress_cb(gen, best_fitness, best.total_penalti if best else 0)
 
             if best_fitness >= self.target_fitness:
+                break
+            if time_limit and time.time() - start >= time_limit:
                 break
 
             # Elitism: keep best
@@ -336,7 +338,7 @@ def _sesi_label(idx: int) -> str:
 
 def run_ga(pengampuns: List[Dict], ruangs: List[Dict], config: Dict[str, Any],
            semester: Optional[str] = None, tahun_ajar: str = "2026/2027",
-           progress_cb=None) -> Dict[str, Any]:
+           progress_cb=None, time_limit: Optional[float] = None) -> Dict[str, Any]:
     engine = GAEngine(
         pengampuns=pengampuns,
         ruangs=ruangs,
@@ -348,4 +350,4 @@ def run_ga(pengampuns: List[Dict], ruangs: List[Dict], config: Dict[str, Any],
         semester=semester,
         tahun_ajar=tahun_ajar,
     )
-    return engine.run(progress_cb=progress_cb)
+    return engine.run(progress_cb=progress_cb, time_limit=time_limit)

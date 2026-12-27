@@ -17,16 +17,25 @@ import os
 import sys
 from pathlib import Path
 
-# Load .env (if present) from the backend directory so ADMIN_* defaults are picked up
-try:
-    from dotenv import load_dotenv
-    _backend_dir = Path(__file__).resolve().parent.parent
-    load_dotenv(_backend_dir / ".env")
-except Exception:
-    pass
+from dotenv import dotenv_values, load_dotenv
+from sqlalchemy.engine import make_url
 
-# Ensure the project root is importable regardless of where this script is run from
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+backend_dir = Path(__file__).resolve().parent.parent
+env_file = backend_dir / ".env"
+if not env_file.is_file():
+    raise RuntimeError(f"Required environment file not found: {env_file}")
+
+database_url = dotenv_values(env_file).get("DATABASE_URL")
+if not database_url:
+    raise RuntimeError(f"DATABASE_URL is missing from {env_file}")
+
+sys.path.insert(0, str(backend_dir))
+load_dotenv(env_file, override=True)
+os.environ["DATABASE_URL"] = database_url
+
+database_host = make_url(database_url).host
+if not database_host or database_host.lower() in {"localhost", "127.0.0.1", "::1"}:
+    raise RuntimeError("DATABASE_URL must point to the configured remote database, not localhost")
 
 from app.core import security  # noqa: E402
 from app.core.config import settings  # noqa: E402
@@ -38,6 +47,8 @@ def main() -> None:
     username = os.getenv("ADMIN_USERNAME", settings.ADMIN_USERNAME)
     email = os.getenv("ADMIN_EMAIL", settings.ADMIN_EMAIL)
     password = os.getenv("ADMIN_PASSWORD", settings.ADMIN_PASSWORD)
+    if password == "ChangeMe123!":
+        raise RuntimeError("Set a unique ADMIN_PASSWORD in backend/.env before seeding a remote database.")
 
     # Create tables if they do not exist (idempotent). Prefer `alembic upgrade head`
     # in production; this is a convenience for local setup.
@@ -66,10 +77,7 @@ def main() -> None:
         print(f"  email:    {user.email}")
         print(f"  role:     {user.role}")
         print(f"  id:       {user.id}")
-        print("")
         print("Log in at http://localhost:8000/auth/login (or the frontend /login).")
-        print(f"Default password: {password}")
-        print("!! CHANGE THIS PASSWORD before any non-local deployment.")
     finally:
         db.close()
 
